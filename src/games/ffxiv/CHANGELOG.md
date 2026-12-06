@@ -17,6 +17,10 @@ Before a release, `## Unreleased` is renamed to the version.
 - **Auto Exposure** (Color Grading, test): strength of the game's eye adaptation, 100% = vanilla.
   Advanced mode shows a live readout of the exposure values below it. **Auto Exposure Min / Max**
   limit how far it dims and brightens.
+- **Dynamic Contrast** + **Dynamic Contrast Target** (Color Grading, PsychoV): measures the scene's
+  contrast every frame and steers it towards a target, so washed out and harsh zones need less
+  per-zone tweaking. HDR friendly (in stops before the tone mapper, black and highlights kept).
+- **Gamut Expansion** (Color Grading, PsychoV): extra chroma for strongly saturated colors only.
 
 ## 1.7.0
 

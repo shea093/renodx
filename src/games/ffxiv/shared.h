@@ -73,7 +73,11 @@ struct ShaderInjectData {
   float custom_eye_adaptation;  // the game's adaptation exposure (pupils.hpp readback, 1 = daylight), 0 = unknown
   float custom_auto_exposure_min;  // lowest adapted exposure (1 = daylight), 0 = off
   float custom_auto_exposure_max;  // highest adapted exposure, 10 = off
-  float padding7;
+  float custom_dynamic_contrast;  // contrast gain from scene_contrast.hpp, 1 = off
+  float custom_dynamic_contrast_pivot;  // its pivot: the scene's median luminance (linear)
+  float custom_gamut_expansion;  // 0..1, extra chroma for strongly saturated colors
+  float padding8;
+  float padding9;
 };
 
 #ifdef __cplusplus
@@ -159,6 +163,9 @@ cbuffer shader_injection : register(b13) {
 #define CUSTOM_EYE_ADAPTATION      shader_injection.custom_eye_adaptation
 #define CUSTOM_AUTO_EXPOSURE_MIN   shader_injection.custom_auto_exposure_min
 #define CUSTOM_AUTO_EXPOSURE_MAX   shader_injection.custom_auto_exposure_max
+#define CUSTOM_DYNAMIC_CONTRAST    shader_injection.custom_dynamic_contrast
+#define CUSTOM_DYNAMIC_CONTRAST_PIVOT shader_injection.custom_dynamic_contrast_pivot
+#define CUSTOM_GAMUT_EXPANSION     shader_injection.custom_gamut_expansion
 
 #include "../../shaders/renodx.hlsl"
 #endif

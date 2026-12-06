@@ -49,6 +49,9 @@ brightness are fixed at 80 nits and the output matches vanilla SDR.
 | Auto Exposure Min / Max | 0 / 10 (off) | Limits for the eye adaptation, in the same units as E (1 = bright daylight, dark interiors 3 – 5). Min keeps the image from dimming too much in bright light, Max keeps dark places from being brightened too much. Min above 1 also brightens daylight: lower Exposure to make up for it. |
 | Highlights / Shadows | 50 | Brightens or darkens highlights and shadows (50 = neutral). |
 | Contrast | 50 | PsychoV cone response contrast (50 = vanilla). |
+| Dynamic Contrast | 0 | Evens out the contrast between zones: measures the contrast of the current image and adds contrast to flat, washed out scenes or takes some away from harsh ones, slowly (about 1.5 s). 0 = off. Works in HDR before the tone mapper; black and bright highlights are kept. |
+| Dynamic Contrast Target | 3.0 | The scene contrast it steers towards, in stops (range between the darker 10% and the brighter 10% of the image). Advanced mode shows the live value (F): set the target to what you read in a place that looks right. |
+| Gamut Expansion | 0 | Pushes already strong colors further into the display's wide gamut; grays, pastels and skin barely change. Hue is kept. |
 | Lower Gray / Upper Gray | 50 | Two handles on the curve, like a curves tool: brightness of the lower midtones (around 25% of the signal) and the upper midtones (around 75%). 50 = vanilla, 0 / 100 = one stop darker / brighter. Lower Gray down + Upper Gray up gives more contrast, the reverse less; both the same way moves the whole midtone range. Black and bright HDR highlights stay. |
 | Saturation | 50 | 50 = neutral. |
 | Red / Orange / Yellow / Green / Cyan / Blue / Purple Saturation | 50 | Saturation of one color family, on top of Saturation. 50 = like the other colors, 0 = gray, 100 = double. Neighbouring colors blend smoothly. Orange includes skin tones. |

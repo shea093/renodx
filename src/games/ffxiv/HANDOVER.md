@@ -75,7 +75,13 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
   cCommonTexParam.x = cToneMapParam[0].z = 1 / .y, and .y^2 * E = 2.0 (E 1.06 -> .y 1.38, E 2.32 ->
   .y 0.94). So the adaptation is applied upstream and the tone map partly undoes it. Test 3: * E^(s - 1)
   after the tint LUT, E from the pupils readback (also runs for Auto Exposure).
-  No padding left (60 floats, 15 float4); the next new field needs three padding floats with it.
+  Dynamic Contrast (`scene_contrast.hpp`, `scene_contrast_measure.cs_5_0.hlsl`,
+  `ApplyDynamicContrast`): compute pass in front of the tone map draw with the draw's inputs (PS
+  t0/t1 at compute t20/t21, PS b0/b1 natively at compute b11/b12 with their D3D11.1 ranges, restored
+  afterwards), 64x36 luminance grid, readback like pupils.hpp, percentiles and smoothing on the CPU.
+  Not tested in game when written; the 3.0 stops default target is a guess (readout line F).
+  Gamut Expansion (`ApplyGamutExpansion`): OKLab chroma * (1 + 0.35 * purity^3).
+  68 floats (17 float4), two of them padding at the end.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.
 

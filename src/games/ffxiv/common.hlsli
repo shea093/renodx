@@ -121,10 +121,49 @@ float3 ApplyHueSaturation(float3 color) {
   return SanitizeColor(renodx::color::bt709::from::OkLab(lab), color);
 }
 
+// Dynamic Contrast: the addon measures the scene's contrast (scene_contrast.hpp) and sends a gain
+// (above 1 for flat scenes, below 1 for harsh ones) and a pivot (the scene's median luminance).
+// Applied to the luminance in stops around the pivot: offset = (gain - 1) * s * exp(-0.5 (s / w)^2)
+// with s = stops from the pivot, w = 2.5. Near the pivot that is a plain contrast (slope = gain),
+// its effect peaks 2.5 stops away and fades out beyond: black stays black and bright HDR highlights
+// keep their values instead of being pushed up (or pulled down) with the midtones. Monotonic for
+// the gains the addon sends (0.67 - 1.5). Hue and saturation are kept (RGB scaled together).
+static const float DYNAMIC_CONTRAST_WIDTH_STOPS = 2.5f;
+
+float3 ApplyDynamicContrast(float3 color) {
+  float gain = CUSTOM_DYNAMIC_CONTRAST;
+  float pivot = CUSTOM_DYNAMIC_CONTRAST_PIVOT;
+  if (!(gain > 0.f) || gain == 1.f || !(pivot > 0.f)) return color;
+  float y = renodx::color::y::from::BT709(color);
+  if (!(y > 1e-7f)) return color;
+  float stops = log2(y / pivot);
+  float x = stops / DYNAMIC_CONTRAST_WIDTH_STOPS;
+  float offset = (gain - 1.f) * stops * exp(-0.5f * x * x);
+  return color * exp2(offset);
+}
+
+// Gamut Expansion: extra OKLab chroma for colors that are already strongly saturated, so they can
+// leave BT.709 into the display's wider gamut (PsychoV compresses to BT.2020 afterwards). Weighted
+// by the purity of the color (1 - min / max channel, cubed): grays, pastels and skin barely move,
+// pure colors get up to +35% chroma at 100%. Lightness and hue are kept.
+float3 ApplyGamutExpansion(float3 color) {
+  if (CUSTOM_GAMUT_EXPANSION == 0.f) return color;
+  float highest = max(color.r, max(color.g, color.b));
+  if (!(highest > 1e-6f)) return color;
+  float lowest = min(color.r, min(color.g, color.b));
+  float purity = saturate(1.f - lowest / highest);
+  float weight = purity * purity * purity;
+  float3 lab = renodx::color::oklab::from::BT709(color);
+  lab.yz *= 1.f + 0.35f * CUSTOM_GAMUT_EXPANSION * weight;
+  return SanitizeColor(renodx::color::bt709::from::OkLab(lab), color);
+}
+
 // FFXIV has no real tone curve: its luminance LUT is a relative tint and the
 // SDR look comes from the saturate copy afterwards. So the extended (unclamped)
 // vanilla signal is mapped with a neutral 18% anchor and contrast 1 = vanilla.
 float3 ApplyPsychoV(float3 hdr) {
+  hdr = ApplyDynamicContrast(hdr);
+  hdr = ApplyGamutExpansion(hdr);
   hdr = ApplyHueSaturation(hdr);
   hdr = ApplyGrayHandles(hdr);
   float3 clipped = clamp(hdr, 0.f, PeakRatio());

@@ -41,6 +41,7 @@ ShaderInjectData shader_injection;
 #include "./ao_masks.hpp"
 #include "./bloom.hpp"
 #include "./exposure_debug.hpp"
+#include "./scene_contrast.hpp"
 #include "./irises.hpp"
 #include "./point_lights.hpp"
 #include "./pupils.hpp"
@@ -169,6 +170,8 @@ bool OnToneMapDraw(reshade::api::command_list* cmd_list) {
   OnAoDebugDraw(cmd_list);
   exposure_debug::active = settings_mode != 0.f;
   exposure_debug::Capture(cmd_list);
+  scene_contrast::show_readout = settings_mode != 0.f;
+  scene_contrast::Measure(cmd_list);
   if (shader_injection.custom_motion_blur == 0.f) return true;
   // Always bind both slots: without captured inputs they are cleared (the shader then skips the
   // blur), otherwise the point lights' G-buffers could still be bound at t20/t21.
@@ -963,6 +966,12 @@ renodx::utils::settings::Settings settings = {
           } else {
             ImGui::TextUnformatted("E  eye adaptation     (move Auto Exposure or turn on Reactive Pupils)");
           }
+          if (scene_contrast::state.valid) {
+            ImGui::Text("F  scene contrast     %.2f stops   (gain %.2f, mid %.3f)", scene_contrast::state.contrast,
+                        scene_contrast::state.gain, std::exp2(scene_contrast::state.mid));
+          } else {
+            ImGui::TextUnformatted("F  scene contrast     (PsychoV only, waiting...)");
+          }
           return false;
         },
         .is_visible = []() { return IsAdvancedMode(); },
@@ -999,6 +1008,33 @@ renodx::utils::settings::Settings settings = {
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
+        .key = "ColorGradeDynamicContrast",
+        .binding = &scene_contrast::setting_strength,
+        .default_value = 0.f,
+        .label = "Dynamic Contrast",
+        .section = "Color Grading",
+        .tooltip = "Evens out the contrast between zones: adds contrast to flat, washed out scenes and\n"
+                   "takes some away from harsh ones, steering towards the Target below. 0 = off.\n"
+                   "Works in HDR before the tone mapper; black and bright highlights are kept.",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.01f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeDynamicContrastTarget",
+        .binding = &scene_contrast::setting_target,
+        .default_value = 3.f,
+        .label = "Dynamic Contrast Target",
+        .section = "Color Grading",
+        .tooltip = "The scene contrast Dynamic Contrast steers towards, in stops.\n"
+                   "Advanced mode shows the live value (F, scene contrast): stand in a place that looks\n"
+                   "right to you and set this to that number.",
+        .min = 1.f,
+        .max = 6.f,
+        .format = "%.1f",
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ColorGradeLowerGray",
         .binding = &shader_injection.custom_lower_gray,
         .default_value = 50.f,
@@ -1033,6 +1069,19 @@ renodx::utils::settings::Settings settings = {
         .max = 100.f,
         .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
         .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeGamutExpansion",
+        .binding = &shader_injection.custom_gamut_expansion,
+        .default_value = 0.f,
+        .label = "Gamut Expansion",
+        .section = "Color Grading",
+        .tooltip = "Pushes colors that are already strong further into your display's wide color gamut.\n"
+                   "Grays, pastels and skin barely change. 0 = off. Hue is kept; use the per color\n"
+                   "Saturation sliders below to hold single colors back.",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.01f; },
     },
     new renodx::utils::settings::Setting{
         .key = "ColorGradeRedSaturation",
@@ -1639,6 +1688,9 @@ void OnPresetOff() {
       {"ColorGradeHighlights", 50.f},
       {"ColorGradeShadows", 50.f},
       {"ColorGradeContrast", 50.f},
+      {"ColorGradeDynamicContrast", 0.f},
+      {"ColorGradeDynamicContrastTarget", 3.f},
+      {"ColorGradeGamutExpansion", 0.f},
       {"ColorGradeLowerGray", 50.f},
       {"ColorGradeUpperGray", 50.f},
       {"ColorGradeSaturation", 50.f},
@@ -2037,6 +2089,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
   bloom::Use(fdw_reason, &shader_injection);
   pupils::Use(fdw_reason, &shader_injection);
   exposure_debug::Use(fdw_reason);
+  scene_contrast::Use(fdw_reason, &shader_injection);
   renodx::utils::random::Use(fdw_reason, {&shader_injection.custom_random});
 
   if (fdw_reason == DLL_PROCESS_ATTACH) {
