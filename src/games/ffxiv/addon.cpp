@@ -40,6 +40,7 @@ ShaderInjectData shader_injection;
 #include "./ao_full.hpp"
 #include "./ao_masks.hpp"
 #include "./bloom.hpp"
+#include "./exposure_debug.hpp"
 #include "./irises.hpp"
 #include "./point_lights.hpp"
 #include "./pupils.hpp"
@@ -162,8 +163,12 @@ void OnAoDebugDrawn(reshade::api::command_list* cmd_list) {
   }
 }
 
+float settings_mode = 0.f;
+
 bool OnToneMapDraw(reshade::api::command_list* cmd_list) {
   OnAoDebugDraw(cmd_list);
+  exposure_debug::active = settings_mode != 0.f;
+  exposure_debug::Capture(cmd_list);
   if (shader_injection.custom_motion_blur == 0.f) return true;
   // Always bind both slots: without captured inputs they are cleared (the shader then skips the
   // blur), otherwise the point lights' G-buffers could still be bound at t20/t21.
@@ -626,7 +631,6 @@ bool IsHdrDisplay() { return shader_injection.custom_sdr_display == 0.f; }
 float active_output_mode = 0.f;
 
 // Simple hides the fine tuning sliders (their values still apply).
-float settings_mode = 0.f;
 bool IsAdvancedMode() { return settings_mode != 0.f; }
 
 // AO sliders each mode keeps for itself (GT-VBAO, CORTAO): one setting per mode on the same slider,
@@ -908,13 +912,34 @@ renodx::utils::settings::Settings settings = {
         .default_value = 100.f,
         .label = "Auto Exposure",
         .section = "Color Grading",
-        .tooltip = "Strength of the game's eye adaptation (it brightens dark scenes: night, interiors, caves).\n"
-                   "100 = vanilla. Lower = dark scenes stay darker and the brightness changes less when\n"
-                   "the camera moves, 0 = off. Above 100 exaggerates it. Bright daylight doesn't change.",
+        .tooltip = "TEST: strength of the game's eye adaptation. 100 = vanilla, 0 = off.\n"
+                   "Advanced mode shows the live values below it; please note how they change.",
         .max = 150.f,
         .format = "%.0f%%",
         .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
         .parse = [](float value) { return value * 0.01f; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Color Grading",
+        .on_draw = []() {
+          if (!exposure_debug::state.valid) {
+            ImGui::TextUnformatted("Exposure readout: waiting for the tone map...");
+            return false;
+          }
+          const auto& s = exposure_debug::state;
+          ImGui::Text("A  game exposure      %.4f", s.common[1]);
+          ImGui::Text("B  common (x, z, w)   %.4f  %.4f  %.4f", s.common[0], s.common[2], s.common[3]);
+          ImGui::Text("C  tone map [0]       %.4f  %.4f  %.4f  %.4f", s.tone_map[0], s.tone_map[1], s.tone_map[2], s.tone_map[3]);
+          ImGui::Text("D  tone map [1]       %.4f  %.4f  %.4f  %.4f", s.tone_map[4], s.tone_map[5], s.tone_map[6], s.tone_map[7]);
+          if (pupils::Enabled()) {
+            ImGui::Text("E  eye adaptation     %.4f", pupils::state.exposure);
+          } else {
+            ImGui::TextUnformatted("E  eye adaptation     (turn on Reactive Pupils to see it)");
+          }
+          return false;
+        },
+        .is_visible = []() { return IsAdvancedMode(); },
     },
     new renodx::utils::settings::Setting{
         .key = "ColorGradeHighlights",
@@ -984,14 +1009,85 @@ renodx::utils::settings::Settings settings = {
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
+        .key = "ColorGradeRedSaturation",
+        .binding = &shader_injection.custom_saturation_red,
+        .default_value = 50.f,
+        .label = "Red Saturation",
+        .section = "Color Grading",
+        .tooltip = "Reds (BT.709 red, blood, red cloth).\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeOrangeSaturation",
+        .binding = &shader_injection.custom_saturation_orange,
+        .default_value = 50.f,
+        .label = "Orange Saturation",
+        .section = "Color Grading",
+        .tooltip = "Oranges, also skin tones: lower it carefully.\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeYellowSaturation",
+        .binding = &shader_injection.custom_saturation_yellow,
+        .default_value = 50.f,
+        .label = "Yellow Saturation",
+        .section = "Color Grading",
+        .tooltip = "Yellows, gold, sand, dry grass.\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ColorGradeGreenSaturation",
-        .binding = &shader_injection.custom_green_saturation,
+        .binding = &shader_injection.custom_saturation_green,
         .default_value = 50.f,
         .label = "Green Saturation",
         .section = "Color Grading",
-        .tooltip = "Saturation of green hues only (grass, foliage, green lights), on top of Saturation.\n"
-                   "50 = like the other colors. Raise Saturation until the other colors look right,\n"
-                   "then lower this until the greens stop looking neon.",
+        .tooltip = "Greens: grass, foliage, green lights.\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeCyanSaturation",
+        .binding = &shader_injection.custom_saturation_cyan,
+        .default_value = 50.f,
+        .label = "Cyan Saturation",
+        .section = "Color Grading",
+        .tooltip = "Cyans and teals: water, aether glow.\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeBlueSaturation",
+        .binding = &shader_injection.custom_saturation_blue,
+        .default_value = 50.f,
+        .label = "Blue Saturation",
+        .section = "Color Grading",
+        .tooltip = "Blues, also the sky.\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradePurpleSaturation",
+        .binding = &shader_injection.custom_saturation_purple,
+        .default_value = 50.f,
+        .label = "Purple Saturation",
+        .section = "Color Grading",
+        .tooltip = "Purples, magentas and pinks.\n"
+                   "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
         .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
         .parse = [](float value) { return value * 0.02f; },
@@ -1518,7 +1614,13 @@ void OnPresetOff() {
       {"ColorGradeLowerGray", 50.f},
       {"ColorGradeUpperGray", 50.f},
       {"ColorGradeSaturation", 50.f},
+      {"ColorGradeRedSaturation", 50.f},
+      {"ColorGradeOrangeSaturation", 50.f},
+      {"ColorGradeYellowSaturation", 50.f},
       {"ColorGradeGreenSaturation", 50.f},
+      {"ColorGradeCyanSaturation", 50.f},
+      {"ColorGradeBlueSaturation", 50.f},
+      {"ColorGradePurpleSaturation", 50.f},
       {"ColorGradeLUTStrength", 100.f},
       {"ColorGradeBlackFloorOffset", 0.f},
       {"FxBloom", 100.f},
@@ -1906,6 +2008,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
   sky_occlusion::Use(fdw_reason, &shader_injection);
   bloom::Use(fdw_reason, &shader_injection);
   pupils::Use(fdw_reason, &shader_injection);
+  exposure_debug::Use(fdw_reason);
   renodx::utils::random::Use(fdw_reason, {&shader_injection.custom_random});
 
   if (fdw_reason == DLL_PROCESS_ATTACH) {

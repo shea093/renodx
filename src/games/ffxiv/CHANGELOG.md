@@ -11,11 +11,11 @@ Before a release, `## Unreleased` is renamed to the version.
   upper midtones (around 75%) by up to one stop each; 50 = vanilla. Lower Gray down + Upper Gray up
   gives more contrast, the reverse less. Black and bright HDR highlights stay, hue and saturation
   are kept.
-- **Green Saturation** (Color Grading, PsychoV): saturation of green hues only, on top of
-  Saturation; 50 = like the other colors. For when more Saturation looks right everywhere except on
-  grass and foliage.
-- **Auto Exposure** (Color Grading): strength of the game's eye adaptation, 100% = vanilla. Lower
-  values brighten dark scenes less (0 = off), so the brightness changes less as the camera moves.
+- **Red / Orange / Yellow / Green / Cyan / Blue / Purple Saturation** (Color Grading, PsychoV):
+  saturation per color family, on top of Saturation; 50 = like the other colors. Neighbouring colors
+  blend smoothly.
+- **Auto Exposure** (Color Grading, test): strength of the game's eye adaptation, 100% = vanilla.
+  Advanced mode shows a live readout of the tone map's exposure constants below it.
 
 ## 1.7.0
 

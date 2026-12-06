@@ -74,23 +74,50 @@ float3 ApplyGrayHandles(float3 color) {
   return color * exp2(dot(weights, bump));
 }
 
-// Green Saturation: the Saturation slider (PsychoV purity) pushes greens much further than the
-// other colors look like they move (grass and foliage turn neon before skin, sky and reds look
-// right). This scales the OKLab chroma of green hues only, before PsychoV, so greens can be held
-// back (or pushed) on their own. Window: centered on OKLab hue 142 deg (the BT.709 green
-// primary; grass and foliage are 125 - 140), fading to nothing 35 deg to either side: yellow and
-// olive (110) are affected ~5%, teal and cyan (185+) not at all. Lightness and hue are kept.
-static const float2 GREEN_HUE_DIRECTION = float2(-0.7880108f, 0.6156615f);  // cos / sin of 142 deg
-static const float GREEN_HUE_WINDOW_COS = 0.8191520f;                       // cos of 35 deg
+// Per hue saturation (Red ... Purple sliders): the Saturation slider (PsychoV purity) moves some
+// colors much more than others (greens turn neon and light oranges get loud while reds stay flat).
+// This scales the OKLab chroma by a value that depends on the hue, before PsychoV, so each color
+// family can be pushed or held back on its own. Each slider sets the scale exactly at its hue
+// center; between two neighbouring centers it blends smoothly, so all sliders at the same value
+// scale every color the same way. Lightness and hue are kept. OKLab hue centers (deg):
+//   red 29 (BT.709 red), orange 58 (skin tones are 50 - 55!), yellow 108, green 142 (BT.709 green,
+//   foliage 125 - 140), cyan 195, blue 262 (sky 255), purple 320 (magenta 328).
+static const int HUE_SATURATION_COUNT = 7;
+static const float HUE_SATURATION_CENTERS[HUE_SATURATION_COUNT] = {29.f, 58.f, 108.f, 142.f, 195.f, 262.f, 320.f};
 
-float3 ApplyGreenSaturation(float3 color) {
-  if (CUSTOM_GREEN_SATURATION == 1.f) return color;
+float HueSaturationScale(float hue_degrees) {
+  float values[HUE_SATURATION_COUNT] = {
+    CUSTOM_SATURATION_RED, CUSTOM_SATURATION_ORANGE, CUSTOM_SATURATION_YELLOW, CUSTOM_SATURATION_GREEN,
+    CUSTOM_SATURATION_CYAN, CUSTOM_SATURATION_BLUE, CUSTOM_SATURATION_PURPLE,
+  };
+  // Below the first center (pink, 320 -> 389 wraps to 29): the segment purple -> red.
+  float h = hue_degrees < HUE_SATURATION_CENTERS[0] ? hue_degrees + 360.f : hue_degrees;
+  float result = values[0];
+  [unroll]
+  for (int i = 0; i < HUE_SATURATION_COUNT; ++i) {
+    int next = (i + 1) % HUE_SATURATION_COUNT;
+    float from = HUE_SATURATION_CENTERS[i];
+    float to = HUE_SATURATION_CENTERS[next] + (next == 0 ? 360.f : 0.f);
+    if (h >= from && h < to) {
+      float t = smoothstep(0.f, 1.f, (h - from) / (to - from));
+      result = lerp(values[i], values[next], t);
+    }
+  }
+  return result;
+}
+
+float3 ApplyHueSaturation(float3 color) {
+  if (CUSTOM_SATURATION_RED == 1.f && CUSTOM_SATURATION_ORANGE == 1.f && CUSTOM_SATURATION_YELLOW == 1.f
+      && CUSTOM_SATURATION_GREEN == 1.f && CUSTOM_SATURATION_CYAN == 1.f && CUSTOM_SATURATION_BLUE == 1.f
+      && CUSTOM_SATURATION_PURPLE == 1.f) {
+    return color;
+  }
   float3 lab = renodx::color::oklab::from::BT709(color);
   float chroma = length(lab.yz);
   if (!(chroma > 1e-6f)) return color;
-  float alignment = dot(lab.yz / chroma, GREEN_HUE_DIRECTION);
-  float weight = smoothstep(GREEN_HUE_WINDOW_COS, 1.f, alignment);
-  lab.yz *= lerp(1.f, CUSTOM_GREEN_SATURATION, weight);
+  float hue = degrees(atan2(lab.z, lab.y));
+  if (hue < 0.f) hue += 360.f;
+  lab.yz *= HueSaturationScale(hue);
   return SanitizeColor(renodx::color::bt709::from::OkLab(lab), color);
 }
 
@@ -98,7 +125,7 @@ float3 ApplyGreenSaturation(float3 color) {
 // SDR look comes from the saturate copy afterwards. So the extended (unclamped)
 // vanilla signal is mapped with a neutral 18% anchor and contrast 1 = vanilla.
 float3 ApplyPsychoV(float3 hdr) {
-  hdr = ApplyGreenSaturation(hdr);
+  hdr = ApplyHueSaturation(hdr);
   hdr = ApplyGrayHandles(hdr);
   float3 clipped = clamp(hdr, 0.f, PeakRatio());
   float3 mapped = renodx::tonemap::psychov::psychotm_test35(

@@ -65,10 +65,13 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
   (blends the HDR hue towards the clipped vanilla hue in OKLab, fades out on near white).
   Lower / Upper Gray (`ApplyGrayHandles` in `common.hlsli`): luminance offset in stops, two
   Gaussians at 0.045 and 0.54 of the vanilla signal, before PsychoV. They use the two floats that
-  were padding at the end of `ShaderInjectData`. Green Saturation (`ApplyGreenSaturation`): OKLab
-  chroma scale in a hue window around 142 deg, before PsychoV. Auto Exposure: exponent on
-  `cCommonTexParam.y` in the tone map (assumes it is the adaptation exposure of the 1x1 target,
-  1 = daylight; not verified in game). Two padding floats are left.
+  were padding at the end of `ShaderInjectData`. Per hue saturation (`ApplyHueSaturation`):
+  OKLab chroma scale interpolated between 7 hue centers, before PsychoV. Auto Exposure (test): rescales
+  the tone map's result by `cCommonTexParam.y^(2 * (strength - 1))` after the tint LUT (vanilla math
+  untouched). First test (exponent applied before the LUT) went lighter or darker depending on the
+  scene, and the image still adapted at 0%: so `.y` is not always above 1 and/or not the only
+  adaptive input. `exposure_debug.hpp` reads the tone map's b0/b1 back (Advanced readout) to find out.
+  No padding left (60 floats, 15 float4); the next new field needs three padding floats with it.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.
 

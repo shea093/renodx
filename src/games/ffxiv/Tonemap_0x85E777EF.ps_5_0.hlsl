@@ -36,21 +36,23 @@ void main(
   r0.xyz = max(float3(0, 0, 0), r0.xyz);
   r0.xyz = ApplyMotionBlur(sInputT, sInputS_s, v1.xy, r0.xyz, v0.xy);  // mod: off by default
   o0.w = r0.w;
-  // cCommonTexParam.y: the game's eye adaptation exposure (1 in bright daylight, up to ~5 in dark
-  // interiors and at night, see HANDOVER.md). Auto Exposure scales how far it moves away from 1
-  // (exposure^strength): below 100% dark scenes are brightened less, 0% switches it off, above
-  // 100% exaggerates it. Bloom and VFX are already in the image here, so they follow.
-  float game_exposure = cCommonTexParam.y;
-  if (RENODX_TONE_MAP_TYPE != TONE_MAP_TYPE_VANILLA && CUSTOM_AUTO_EXPOSURE != 1.f && game_exposure > 0.f) {
-    game_exposure = pow(game_exposure, CUSTOM_AUTO_EXPOSURE);
-  }
-  r0.xyz = game_exposure * r0.xyz;
+  r0.xyz = cCommonTexParam.yyy * r0.xyz;
   r0.xyz = r0.xyz * r0.xyz;
   float luminance = dot(r0.xyz, float3(0.298909992, 0.586610019, 0.114480004));
   luminance = saturate(cToneMapParam[0].z * luminance);
   float2 lut_coord = float2(lerp(cToneMapParam[1].x, cToneMapParam[1].y, luminance), 0.5);
   float3 tint = sToneMapT.Sample(sToneMapS_s, lut_coord).xyz;
   r0.xyz = tint * r0.xyz;
+
+  // RenoDX Auto Exposure (test): cCommonTexParam.y is assumed to be the game's eye adaptation
+  // exposure (applied before the squaring above, so the image scales with its square). The vanilla
+  // math above stays untouched (also the tint LUT lookup, which moving the exposure in front of it
+  // made non-monotonic); afterwards the image is rescaled to exposure^strength:
+  //   * exposure^(2 * (strength - 1)).
+  // Anchored at an exposure of 1: values above 1 get darker with a lower strength, below 1 brighter.
+  if (RENODX_TONE_MAP_TYPE != TONE_MAP_TYPE_VANILLA && CUSTOM_AUTO_EXPOSURE != 1.f && cCommonTexParam.y > 0.f) {
+    r0.xyz *= exp2(2.f * (CUSTOM_AUTO_EXPOSURE - 1.f) * log2(cCommonTexParam.y));
+  }
 
   // vanilla
   // o0.xyz = sqrt(r0.xyz);

@@ -45,12 +45,12 @@ brightness are fixed at 80 nits and the output matches vanilla SDR.
 | Setting | Default | What it does |
 |---|---|---|
 | Exposure | 1.00 | Overall exposure. |
-| Auto Exposure | 100% | Strength of the game's eye adaptation, which brightens dark scenes (night, interiors, caves). Lower = dark scenes stay darker and the brightness changes less as the camera moves, 0 = off, above 100 exaggerates it. Bright daylight doesn't change. |
+| Auto Exposure | 100% | Test: strength of the game's eye adaptation (100 = vanilla, 0 = off). In Advanced mode a live readout of the tone map's exposure values is shown below it. |
 | Highlights / Shadows | 50 | Brightens or darkens highlights and shadows (50 = neutral). |
 | Contrast | 50 | PsychoV cone response contrast (50 = vanilla). |
 | Lower Gray / Upper Gray | 50 | Two handles on the curve, like a curves tool: brightness of the lower midtones (around 25% of the signal) and the upper midtones (around 75%). 50 = vanilla, 0 / 100 = one stop darker / brighter. Lower Gray down + Upper Gray up gives more contrast, the reverse less; both the same way moves the whole midtone range. Black and bright HDR highlights stay. |
 | Saturation | 50 | 50 = neutral. |
-| Green Saturation | 50 | Saturation of green hues only (grass, foliage), on top of Saturation. 50 = like the other colors. Raise Saturation until the other colors look right, then lower this until the greens stop looking neon. |
+| Red / Orange / Yellow / Green / Cyan / Blue / Purple Saturation | 50 | Saturation of one color family, on top of Saturation. 50 = like the other colors, 0 = gray, 100 = double. Neighbouring colors blend smoothly. Orange includes skin tones. |
 | LUT Strength *(Advanced)* | 100 | Strength of the game's color grading LUT and color filters. |
 | Black Floor Offset *(Advanced)* | -0.020 | The game lifts the blacks of darker scenes by about 0.02; -0.02 removes that. Never goes negative. |
 | Hue Shift *(Advanced)* | 100 | The game clips each color channel, so bright saturated lights shift hue (purple neon turns pink). 100 keeps that vanilla look, 0 keeps the light's own color. Brightness stays HDR either way. |
