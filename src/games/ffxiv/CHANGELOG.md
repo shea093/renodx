@@ -3,6 +3,15 @@
 Each release takes its notes from the section matching its tag (`ffxiv-v1.0.0` -> `## 1.0.0`).
 Before a release, `## Unreleased` is renamed to the version.
 
+## Unreleased
+
+### Added
+- **Lower Gray** and **Upper Gray** (Color Grading, PsychoV): two handles on the tone curve, like a
+  curves tool. They move the brightness of the lower midtones (around 25% of the signal) and the
+  upper midtones (around 75%) by up to one stop each; 50 = vanilla. Lower Gray down + Upper Gray up
+  gives more contrast, the reverse less. Black and bright HDR highlights stay, hue and saturation
+  are kept.
+
 ## 1.7.0
 
 ### Added

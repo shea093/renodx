@@ -47,6 +47,7 @@ brightness are fixed at 80 nits and the output matches vanilla SDR.
 | Exposure | 1.00 | Overall exposure. |
 | Highlights / Shadows | 50 | Brightens or darkens highlights and shadows (50 = neutral). |
 | Contrast | 50 | PsychoV cone response contrast (50 = vanilla). |
+| Lower Gray / Upper Gray | 50 | Two handles on the curve, like a curves tool: brightness of the lower midtones (around 25% of the signal) and the upper midtones (around 75%). 50 = vanilla, 0 / 100 = one stop darker / brighter. Lower Gray down + Upper Gray up gives more contrast, the reverse less; both the same way moves the whole midtone range. Black and bright HDR highlights stay. |
 | Saturation | 50 | 50 = neutral. |
 | LUT Strength *(Advanced)* | 100 | Strength of the game's color grading LUT and color filters. |
 | Black Floor Offset *(Advanced)* | -0.020 | The game lifts the blacks of darker scenes by about 0.02; -0.02 removes that. Never goes negative. |

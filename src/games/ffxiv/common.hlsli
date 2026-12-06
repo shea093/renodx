@@ -45,10 +45,40 @@ float PeakRatio() {
   return RENODX_PEAK_WHITE_NITS / RENODX_DIFFUSE_WHITE_NITS;
 }
 
+// Lower Gray / Upper Gray: two handles on the curve, like a curves tool. Each one moves the
+// brightness around a fixed point of the vanilla signal up or down by its value in stops:
+//   lower gray: 0.045 linear, 2 stops below 18% gray (25% of the encoded signal)
+//   upper gray: 0.54 linear, 3x 18% gray (75% of the encoded signal)
+// The offset is a sum of two Gaussians in stops (sigma 1.5), weighted so that each handle point
+// moves by exactly its own value, whatever the other one is set to. Both set the same shift the
+// whole midtone range evenly; opposite values give an S curve (more or less contrast). The offset
+// fades out towards black and above ~4x white, so black and the highlights for the tone mapper
+// stay. Applied to the luminance (RGB scaled together), so hue and saturation are kept. The curve
+// is monotonic for values within +-1 stop (the slider range).
+static const float GRAY_HANDLE_LOWER_STOPS = -2.f;         // log2(0.045 / 0.18)
+static const float GRAY_HANDLE_UPPER_STOPS = 1.5849625f;   // log2(0.54 / 0.18)
+static const float GRAY_HANDLE_SIGMA_STOPS = 1.5f;
+
+float3 ApplyGrayHandles(float3 color) {
+  float2 handles = float2(CUSTOM_LOWER_GRAY, CUSTOM_UPPER_GRAY);
+  if (all(handles == 0.f)) return color;
+  float y = renodx::color::y::from::BT709(color);
+  if (!(y > 1e-7f)) return color;
+  float stops = log2(y / 0.18f);
+  float2 delta = (stops - float2(GRAY_HANDLE_LOWER_STOPS, GRAY_HANDLE_UPPER_STOPS)) / GRAY_HANDLE_SIGMA_STOPS;
+  float2 bump = exp(-0.5f * delta * delta);
+  // Each Gaussian still has some weight at the other handle: solve [1 g; g 1] * w = handles.
+  float spacing = (GRAY_HANDLE_UPPER_STOPS - GRAY_HANDLE_LOWER_STOPS) / GRAY_HANDLE_SIGMA_STOPS;
+  float overlap = exp(-0.5f * spacing * spacing);
+  float2 weights = (handles - overlap * handles.yx) / (1.f - overlap * overlap);
+  return color * exp2(dot(weights, bump));
+}
+
 // FFXIV has no real tone curve: its luminance LUT is a relative tint and the
 // SDR look comes from the saturate copy afterwards. So the extended (unclamped)
 // vanilla signal is mapped with a neutral 18% anchor and contrast 1 = vanilla.
 float3 ApplyPsychoV(float3 hdr) {
+  hdr = ApplyGrayHandles(hdr);
   float3 clipped = clamp(hdr, 0.f, PeakRatio());
   float3 mapped = renodx::tonemap::psychov::psychotm_test35(
       hdr, PeakRatio(),

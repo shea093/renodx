@@ -63,6 +63,9 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
 - `Tonemap_0x85E777EF`: HDR tone mapping (Vanilla / None / PsychoV), color grading, film grain,
   motion blur (`motion_blur.hlsli`, velocity + depth captured at the AO temporal pass), Hue Shift
   (blends the HDR hue towards the clipped vanilla hue in OKLab, fades out on near white).
+  Lower / Upper Gray (`ApplyGrayHandles` in `common.hlsli`): luminance offset in stops, two
+  Gaussians at 0.045 and 0.54 of the vanilla signal, before PsychoV. They use the two floats that
+  were padding at the end of `ShaderInjectData`; the next new field needs new padding.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.
 

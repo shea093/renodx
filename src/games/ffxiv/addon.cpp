@@ -934,6 +934,32 @@ renodx::utils::settings::Settings settings = {
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
+        .key = "ColorGradeLowerGray",
+        .binding = &shader_injection.custom_lower_gray,
+        .default_value = 50.f,
+        .label = "Lower Gray",
+        .section = "Color Grading",
+        .tooltip = "Curve handle in the lower midtones (around 25% of the signal, 2 stops below mid gray).\n"
+                   "50 = vanilla, lower darkens them, higher brightens them (0 / 100 = one stop).\n"
+                   "Black stays black. Lower Gray down + Upper Gray up = more contrast, the reverse = less.",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return (value - 50.f) * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeUpperGray",
+        .binding = &shader_injection.custom_upper_gray,
+        .default_value = 50.f,
+        .label = "Upper Gray",
+        .section = "Color Grading",
+        .tooltip = "Curve handle in the upper midtones (around 75% of the signal, 1.6 stops above mid gray).\n"
+                   "50 = vanilla, lower darkens them, higher brightens them (0 / 100 = one stop).\n"
+                   "Bright HDR highlights stay. Set both the same way to move the whole midtone range.",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return (value - 50.f) * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ColorGradeSaturation",
         .binding = &shader_injection.tone_map_saturation,
         .default_value = 50.f,
@@ -1461,6 +1487,8 @@ void OnPresetOff() {
       {"ColorGradeHighlights", 50.f},
       {"ColorGradeShadows", 50.f},
       {"ColorGradeContrast", 50.f},
+      {"ColorGradeLowerGray", 50.f},
+      {"ColorGradeUpperGray", 50.f},
       {"ColorGradeSaturation", 50.f},
       {"ColorGradeLUTStrength", 100.f},
       {"ColorGradeBlackFloorOffset", 0.f},
