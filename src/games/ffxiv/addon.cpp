@@ -912,12 +912,38 @@ renodx::utils::settings::Settings settings = {
         .default_value = 100.f,
         .label = "Auto Exposure",
         .section = "Color Grading",
-        .tooltip = "TEST: strength of the game's eye adaptation. 100 = vanilla, 0 = off.\n"
-                   "Advanced mode shows the live values below it; please note how they change.",
+        .tooltip = "Strength of the game's eye adaptation. 100 = vanilla, 0 = off.\n"
+                   "Advanced mode shows the live value (E) below.",
         .max = 150.f,
         .format = "%.0f%%",
         .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
         .parse = [](float value) { return value * 0.01f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeAutoExposureMin",
+        .binding = &shader_injection.custom_auto_exposure_min,
+        .default_value = 0.f,
+        .label = "Auto Exposure Min",
+        .section = "Color Grading",
+        .tooltip = "The eye adaptation never goes below this (1 = bright daylight). 0 = off.\n"
+                   "Raise it so the image doesn't dim as much when you walk into bright light.\n"
+                   "Above 1 also brightens daylight: lower Exposure to make up for it.",
+        .max = 5.f,
+        .format = "%.2f",
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ColorGradeAutoExposureMax",
+        .binding = &shader_injection.custom_auto_exposure_max,
+        .default_value = 10.f,
+        .label = "Auto Exposure Max",
+        .section = "Color Grading",
+        .tooltip = "The eye adaptation never goes above this (dark interiors are around 3 - 5). 10 = off.\n"
+                   "Lower it so dark places don't get brightened as much.",
+        .min = 1.f,
+        .max = 10.f,
+        .format = "%.2f",
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -1608,6 +1634,8 @@ void OnPresetOff() {
       {"WhitePoint", 0.f},
       {"ColorGradeExposure", 1.f},
       {"ColorGradeAutoExposure", 100.f},
+      {"ColorGradeAutoExposureMin", 0.f},
+      {"ColorGradeAutoExposureMax", 10.f},
       {"ColorGradeHighlights", 50.f},
       {"ColorGradeShadows", 50.f},
       {"ColorGradeContrast", 50.f},

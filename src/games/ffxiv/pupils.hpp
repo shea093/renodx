@@ -60,7 +60,10 @@ inline bool Enabled() {
 
 // The readback also drives Auto Exposure (tone map), so it runs when either needs it.
 inline bool ReadbackNeeded() {
-  return Enabled() || (injection != nullptr && injection->custom_auto_exposure != 1.f);
+  return Enabled()
+         || (injection != nullptr
+             && (injection->custom_auto_exposure != 1.f || injection->custom_auto_exposure_min > 0.f
+                 || injection->custom_auto_exposure_max < 10.f));
 }
 
 inline void DestroyReadback(reshade::api::device* device) {

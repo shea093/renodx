@@ -49,9 +49,17 @@ void main(
   // is NOT the adaptation, it follows sqrt(2 / E) (1.38 at E 1.06, 0.94 at E 2.32), so E must
   // brighten the image upstream (assumed: about E^2 in linear, E on the sqrt encoded scene) and
   // the tone map takes part of it back. Vanilla math above untouched; afterwards * E^(strength - 1):
-  // anchored at daylight (E 1), lower strength darkens dark scenes only.
-  if (RENODX_TONE_MAP_TYPE != TONE_MAP_TYPE_VANILLA && CUSTOM_AUTO_EXPOSURE != 1.f && CUSTOM_EYE_ADAPTATION > 0.f) {
-    r0.xyz *= exp2((CUSTOM_AUTO_EXPOSURE - 1.f) * log2(CUSTOM_EYE_ADAPTATION));
+  // anchored at daylight (E 1), lower strength darkens dark scenes only. Tested in game: works.
+  // Min / Max then clamp the resulting exposure E^strength (same units as E, 1 = daylight).
+  bool exposure_min_on = CUSTOM_AUTO_EXPOSURE_MIN > 0.f;
+  bool exposure_max_on = CUSTOM_AUTO_EXPOSURE_MAX < 10.f;
+  if (RENODX_TONE_MAP_TYPE != TONE_MAP_TYPE_VANILLA && CUSTOM_EYE_ADAPTATION > 0.f
+      && (CUSTOM_AUTO_EXPOSURE != 1.f || exposure_min_on || exposure_max_on)) {
+    float adaptation = CUSTOM_EYE_ADAPTATION;
+    float target = exp2(CUSTOM_AUTO_EXPOSURE * log2(adaptation));
+    if (exposure_min_on) target = max(target, CUSTOM_AUTO_EXPOSURE_MIN);
+    if (exposure_max_on) target = min(target, CUSTOM_AUTO_EXPOSURE_MAX);
+    r0.xyz *= target / adaptation;
   }
 
   // vanilla

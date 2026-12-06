@@ -71,8 +71,8 @@ struct ShaderInjectData {
   float custom_saturation_blue;
   float custom_saturation_purple;
   float custom_eye_adaptation;  // the game's adaptation exposure (pupils.hpp readback, 1 = daylight), 0 = unknown
-  float padding5;
-  float padding6;
+  float custom_auto_exposure_min;  // lowest adapted exposure (1 = daylight), 0 = off
+  float custom_auto_exposure_max;  // highest adapted exposure, 10 = off
   float padding7;
 };
 
@@ -157,6 +157,8 @@ cbuffer shader_injection : register(b13) {
 #define CUSTOM_SATURATION_BLUE     shader_injection.custom_saturation_blue
 #define CUSTOM_SATURATION_PURPLE   shader_injection.custom_saturation_purple
 #define CUSTOM_EYE_ADAPTATION      shader_injection.custom_eye_adaptation
+#define CUSTOM_AUTO_EXPOSURE_MIN   shader_injection.custom_auto_exposure_min
+#define CUSTOM_AUTO_EXPOSURE_MAX   shader_injection.custom_auto_exposure_max
 
 #include "../../shaders/renodx.hlsl"
 #endif

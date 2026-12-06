@@ -45,7 +45,8 @@ brightness are fixed at 80 nits and the output matches vanilla SDR.
 | Setting | Default | What it does |
 |---|---|---|
 | Exposure | 1.00 | Overall exposure. |
-| Auto Exposure | 100% | Test: strength of the game's eye adaptation (100 = vanilla, 0 = off). In Advanced mode a live readout of the tone map's exposure values is shown below it. |
+| Auto Exposure | 100% | Strength of the game's eye adaptation (100 = vanilla, 0 = off). In Advanced mode a live readout of the exposure values is shown below it (E = the adaptation). |
+| Auto Exposure Min / Max | 0 / 10 (off) | Limits for the eye adaptation, in the same units as E (1 = bright daylight, dark interiors 3 – 5). Min keeps the image from dimming too much in bright light, Max keeps dark places from being brightened too much. Min above 1 also brightens daylight: lower Exposure to make up for it. |
 | Highlights / Shadows | 50 | Brightens or darkens highlights and shadows (50 = neutral). |
 | Contrast | 50 | PsychoV cone response contrast (50 = vanilla). |
 | Lower Gray / Upper Gray | 50 | Two handles on the curve, like a curves tool: brightness of the lower midtones (around 25% of the signal) and the upper midtones (around 75%). 50 = vanilla, 0 / 100 = one stop darker / brighter. Lower Gray down + Upper Gray up gives more contrast, the reverse less; both the same way moves the whole midtone range. Black and bright HDR highlights stay. |

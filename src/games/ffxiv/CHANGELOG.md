@@ -15,7 +15,8 @@ Before a release, `## Unreleased` is renamed to the version.
   saturation per color family, on top of Saturation; 50 = like the other colors. Neighbouring colors
   blend smoothly.
 - **Auto Exposure** (Color Grading, test): strength of the game's eye adaptation, 100% = vanilla.
-  Advanced mode shows a live readout of the tone map's exposure constants below it.
+  Advanced mode shows a live readout of the exposure values below it. **Auto Exposure Min / Max**
+  limit how far it dims and brightens.
 
 ## 1.7.0
 
