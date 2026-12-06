@@ -932,10 +932,10 @@ renodx::utils::settings::Settings settings = {
           ImGui::Text("B  common (x, z, w)   %.4f  %.4f  %.4f", s.common[0], s.common[2], s.common[3]);
           ImGui::Text("C  tone map [0]       %.4f  %.4f  %.4f  %.4f", s.tone_map[0], s.tone_map[1], s.tone_map[2], s.tone_map[3]);
           ImGui::Text("D  tone map [1]       %.4f  %.4f  %.4f  %.4f", s.tone_map[4], s.tone_map[5], s.tone_map[6], s.tone_map[7]);
-          if (pupils::Enabled()) {
+          if (pupils::state.exposure > 0.f) {
             ImGui::Text("E  eye adaptation     %.4f", pupils::state.exposure);
           } else {
-            ImGui::TextUnformatted("E  eye adaptation     (turn on Reactive Pupils to see it)");
+            ImGui::TextUnformatted("E  eye adaptation     (move Auto Exposure or turn on Reactive Pupils)");
           }
           return false;
         },

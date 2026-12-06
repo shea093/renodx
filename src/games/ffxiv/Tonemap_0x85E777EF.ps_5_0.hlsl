@@ -44,14 +44,14 @@ void main(
   float3 tint = sToneMapT.Sample(sToneMapS_s, lut_coord).xyz;
   r0.xyz = tint * r0.xyz;
 
-  // RenoDX Auto Exposure (test): cCommonTexParam.y is assumed to be the game's eye adaptation
-  // exposure (applied before the squaring above, so the image scales with its square). The vanilla
-  // math above stays untouched (also the tint LUT lookup, which moving the exposure in front of it
-  // made non-monotonic); afterwards the image is rescaled to exposure^strength:
-  //   * exposure^(2 * (strength - 1)).
-  // Anchored at an exposure of 1: values above 1 get darker with a lower strength, below 1 brighter.
-  if (RENODX_TONE_MAP_TYPE != TONE_MAP_TYPE_VANILLA && CUSTOM_AUTO_EXPOSURE != 1.f && cCommonTexParam.y > 0.f) {
-    r0.xyz *= exp2(2.f * (CUSTOM_AUTO_EXPOSURE - 1.f) * log2(cCommonTexParam.y));
+  // RenoDX Auto Exposure (test 3): driven by the game's eye adaptation E (1x1 adaptation target,
+  // read back by pupils.hpp: 1 in daylight, up to ~5 in the dark). Readout in game: cCommonTexParam.y
+  // is NOT the adaptation, it follows sqrt(2 / E) (1.38 at E 1.06, 0.94 at E 2.32), so E must
+  // brighten the image upstream (assumed: about E^2 in linear, E on the sqrt encoded scene) and
+  // the tone map takes part of it back. Vanilla math above untouched; afterwards * E^(strength - 1):
+  // anchored at daylight (E 1), lower strength darkens dark scenes only.
+  if (RENODX_TONE_MAP_TYPE != TONE_MAP_TYPE_VANILLA && CUSTOM_AUTO_EXPOSURE != 1.f && CUSTOM_EYE_ADAPTATION > 0.f) {
+    r0.xyz *= exp2((CUSTOM_AUTO_EXPOSURE - 1.f) * log2(CUSTOM_EYE_ADAPTATION));
   }
 
   // vanilla

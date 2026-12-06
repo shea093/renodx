@@ -70,6 +70,10 @@ struct ShaderInjectData {
   float custom_saturation_cyan;
   float custom_saturation_blue;
   float custom_saturation_purple;
+  float custom_eye_adaptation;  // the game's adaptation exposure (pupils.hpp readback, 1 = daylight), 0 = unknown
+  float padding5;
+  float padding6;
+  float padding7;
 };
 
 #ifdef __cplusplus
@@ -152,6 +156,7 @@ cbuffer shader_injection : register(b13) {
 #define CUSTOM_SATURATION_CYAN     shader_injection.custom_saturation_cyan
 #define CUSTOM_SATURATION_BLUE     shader_injection.custom_saturation_blue
 #define CUSTOM_SATURATION_PURPLE   shader_injection.custom_saturation_purple
+#define CUSTOM_EYE_ADAPTATION      shader_injection.custom_eye_adaptation
 
 #include "../../shaders/renodx.hlsl"
 #endif

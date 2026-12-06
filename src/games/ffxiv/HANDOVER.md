@@ -70,7 +70,11 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
   the tone map's result by `cCommonTexParam.y^(2 * (strength - 1))` after the tint LUT (vanilla math
   untouched). First test (exponent applied before the LUT) went lighter or darker depending on the
   scene, and the image still adapted at 0%: so `.y` is not always above 1 and/or not the only
-  adaptive input. `exposure_debug.hpp` reads the tone map's b0/b1 back (Advanced readout) to find out.
+  adaptive input. `exposure_debug.hpp` reads the tone map's b0/b1 back (Advanced readout). Result
+  (Dec 2026, two spots): only cCommonTexParam.y = cToneMapParam[1].z changes, with
+  cCommonTexParam.x = cToneMapParam[0].z = 1 / .y, and .y^2 * E = 2.0 (E 1.06 -> .y 1.38, E 2.32 ->
+  .y 0.94). So the adaptation is applied upstream and the tone map partly undoes it. Test 3: * E^(s - 1)
+  after the tint LUT, E from the pupils readback (also runs for Auto Exposure).
   No padding left (60 floats, 15 float4); the next new field needs three padding floats with it.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.

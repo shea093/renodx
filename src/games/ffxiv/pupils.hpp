@@ -58,6 +58,11 @@ inline bool Enabled() {
   return setting_enabled != 0.f && setting_strength > 0.f;
 }
 
+// The readback also drives Auto Exposure (tone map), so it runs when either needs it.
+inline bool ReadbackNeeded() {
+  return Enabled() || (injection != nullptr && injection->custom_auto_exposure != 1.f);
+}
+
 inline void DestroyReadback(reshade::api::device* device) {
   for (auto& resource : state.readback) {
     if (resource.handle != 0u) {
@@ -84,7 +89,7 @@ inline void OnDestroyDevice(reshade::api::device* device) {
 // Behind the adaptation pass: copies its 1x1 target for the readback.
 inline void OnAdaptationDrawn(reshade::api::command_list* cmd_list) {
   auto* device = cmd_list->get_device();
-  if (!Enabled() || device != state.device) return;
+  if (!ReadbackNeeded() || device != state.device) return;
 
   auto* context = reinterpret_cast<ID3D11DeviceContext*>(cmd_list->get_native());
   ID3D11RenderTargetView* target_view = nullptr;
@@ -120,8 +125,9 @@ inline void OnPresent(reshade::api::command_queue* queue, reshade::api::swapchai
                       const reshade::api::rect*, uint32_t, const reshade::api::rect*) {
   auto* device = queue->get_device();
   if (injection == nullptr || device != state.device) return;
-  if (!Enabled()) {
+  if (!ReadbackNeeded()) {
     injection->custom_pupil_scale = 1.f;
+    injection->custom_eye_adaptation = 0.f;
     return;
   }
 
@@ -159,7 +165,8 @@ inline void OnPresent(reshade::api::command_queue* queue, reshade::api::swapchai
     }
   }
 
-  if (state.exposure > 0.f) {
+  injection->custom_eye_adaptation = state.exposure;
+  if (state.exposure > 0.f && Enabled()) {
     injection->custom_pupil_scale = std::clamp(std::pow(state.exposure / kReferenceExposure, kResponse * setting_strength / 100.f),
                                                kMinScale, kMaxScale);
   } else {
@@ -172,6 +179,7 @@ inline void Use(DWORD fdw_reason, ShaderInjectData* data) {
     case DLL_PROCESS_ATTACH:
       injection = data;
       injection->custom_pupil_scale = 1.f;
+      injection->custom_eye_adaptation = 0.f;
       reshade::register_event<reshade::addon_event::init_device>(OnInitDevice);
       reshade::register_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
       reshade::register_event<reshade::addon_event::present>(OnPresent);
