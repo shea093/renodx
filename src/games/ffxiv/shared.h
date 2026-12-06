@@ -62,7 +62,7 @@ struct ShaderInjectData {
   float custom_lower_gray;  // curve handle at 0.045 (25% signal): offset in stops, 0 = vanilla
   float custom_upper_gray;  // curve handle at 0.54 (75% signal): offset in stops, 0 = vanilla
   float custom_green_saturation;  // OKLab chroma scale of green hues, 1 = like the other colors
-  float padding2;
+  float custom_auto_exposure;  // exponent on the game's eye adaptation exposure, 1 = vanilla, 0 = none
   float padding3;
   float padding4;
 };
@@ -140,6 +140,7 @@ cbuffer shader_injection : register(b13) {
 #define CUSTOM_LOWER_GRAY          shader_injection.custom_lower_gray
 #define CUSTOM_UPPER_GRAY          shader_injection.custom_upper_gray
 #define CUSTOM_GREEN_SATURATION    shader_injection.custom_green_saturation
+#define CUSTOM_AUTO_EXPOSURE        shader_injection.custom_auto_exposure
 
 #include "../../shaders/renodx.hlsl"
 #endif

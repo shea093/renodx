@@ -66,7 +66,9 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
   Lower / Upper Gray (`ApplyGrayHandles` in `common.hlsli`): luminance offset in stops, two
   Gaussians at 0.045 and 0.54 of the vanilla signal, before PsychoV. They use the two floats that
   were padding at the end of `ShaderInjectData`. Green Saturation (`ApplyGreenSaturation`): OKLab
-  chroma scale in a hue window around 142 deg, before PsychoV; three padding floats follow it.
+  chroma scale in a hue window around 142 deg, before PsychoV. Auto Exposure: exponent on
+  `cCommonTexParam.y` in the tone map (assumes it is the adaptation exposure of the 1x1 target,
+  1 = daylight; not verified in game). Two padding floats are left.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.
 

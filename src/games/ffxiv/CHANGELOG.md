@@ -14,6 +14,8 @@ Before a release, `## Unreleased` is renamed to the version.
 - **Green Saturation** (Color Grading, PsychoV): saturation of green hues only, on top of
   Saturation; 50 = like the other colors. For when more Saturation looks right everywhere except on
   grass and foliage.
+- **Auto Exposure** (Color Grading): strength of the game's eye adaptation, 100% = vanilla. Lower
+  values brighten dark scenes less (0 = off), so the brightness changes less as the camera moves.
 
 ## 1.7.0
 

@@ -903,6 +903,20 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
     },
     new renodx::utils::settings::Setting{
+        .key = "ColorGradeAutoExposure",
+        .binding = &shader_injection.custom_auto_exposure,
+        .default_value = 100.f,
+        .label = "Auto Exposure",
+        .section = "Color Grading",
+        .tooltip = "Strength of the game's eye adaptation (it brightens dark scenes: night, interiors, caves).\n"
+                   "100 = vanilla. Lower = dark scenes stay darker and the brightness changes less when\n"
+                   "the camera moves, 0 = off. Above 100 exaggerates it. Bright daylight doesn't change.",
+        .max = 150.f,
+        .format = "%.0f%%",
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
+        .parse = [](float value) { return value * 0.01f; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ColorGradeHighlights",
         .binding = &shader_injection.tone_map_highlights,
         .default_value = 50.f,
@@ -1497,6 +1511,7 @@ void OnPresetOff() {
       {"ToneMapUINits", 203.f},
       {"WhitePoint", 0.f},
       {"ColorGradeExposure", 1.f},
+      {"ColorGradeAutoExposure", 100.f},
       {"ColorGradeHighlights", 50.f},
       {"ColorGradeShadows", 50.f},
       {"ColorGradeContrast", 50.f},
