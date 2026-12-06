@@ -65,7 +65,8 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
   (blends the HDR hue towards the clipped vanilla hue in OKLab, fades out on near white).
   Lower / Upper Gray (`ApplyGrayHandles` in `common.hlsli`): luminance offset in stops, two
   Gaussians at 0.045 and 0.54 of the vanilla signal, before PsychoV. They use the two floats that
-  were padding at the end of `ShaderInjectData`; the next new field needs new padding.
+  were padding at the end of `ShaderInjectData`. Green Saturation (`ApplyGreenSaturation`): OKLab
+  chroma scale in a hue window around 142 deg, before PsychoV; three padding floats follow it.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.
 

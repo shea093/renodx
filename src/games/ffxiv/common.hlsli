@@ -74,10 +74,31 @@ float3 ApplyGrayHandles(float3 color) {
   return color * exp2(dot(weights, bump));
 }
 
+// Green Saturation: the Saturation slider (PsychoV purity) pushes greens much further than the
+// other colors look like they move (grass and foliage turn neon before skin, sky and reds look
+// right). This scales the OKLab chroma of green hues only, before PsychoV, so greens can be held
+// back (or pushed) on their own. Window: centered on OKLab hue 142 deg (the BT.709 green
+// primary; grass and foliage are 125 - 140), fading to nothing 35 deg to either side: yellow and
+// olive (110) are affected ~5%, teal and cyan (185+) not at all. Lightness and hue are kept.
+static const float2 GREEN_HUE_DIRECTION = float2(-0.7880108f, 0.6156615f);  // cos / sin of 142 deg
+static const float GREEN_HUE_WINDOW_COS = 0.8191520f;                       // cos of 35 deg
+
+float3 ApplyGreenSaturation(float3 color) {
+  if (CUSTOM_GREEN_SATURATION == 1.f) return color;
+  float3 lab = renodx::color::oklab::from::BT709(color);
+  float chroma = length(lab.yz);
+  if (!(chroma > 1e-6f)) return color;
+  float alignment = dot(lab.yz / chroma, GREEN_HUE_DIRECTION);
+  float weight = smoothstep(GREEN_HUE_WINDOW_COS, 1.f, alignment);
+  lab.yz *= lerp(1.f, CUSTOM_GREEN_SATURATION, weight);
+  return SanitizeColor(renodx::color::bt709::from::OkLab(lab), color);
+}
+
 // FFXIV has no real tone curve: its luminance LUT is a relative tint and the
 // SDR look comes from the saturate copy afterwards. So the extended (unclamped)
 // vanilla signal is mapped with a neutral 18% anchor and contrast 1 = vanilla.
 float3 ApplyPsychoV(float3 hdr) {
+  hdr = ApplyGreenSaturation(hdr);
   hdr = ApplyGrayHandles(hdr);
   float3 clipped = clamp(hdr, 0.f, PeakRatio());
   float3 mapped = renodx::tonemap::psychov::psychotm_test35(

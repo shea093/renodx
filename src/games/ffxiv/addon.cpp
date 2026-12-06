@@ -970,6 +970,19 @@ renodx::utils::settings::Settings settings = {
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
+        .key = "ColorGradeGreenSaturation",
+        .binding = &shader_injection.custom_green_saturation,
+        .default_value = 50.f,
+        .label = "Green Saturation",
+        .section = "Color Grading",
+        .tooltip = "Saturation of green hues only (grass, foliage, green lights), on top of Saturation.\n"
+                   "50 = like the other colors. Raise Saturation until the other colors look right,\n"
+                   "then lower this until the greens stop looking neon.",
+        .max = 100.f,
+        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ColorGradeLUTStrength",
         .binding = &shader_injection.custom_lut_strength,
         .default_value = 100.f,
@@ -1490,6 +1503,7 @@ void OnPresetOff() {
       {"ColorGradeLowerGray", 50.f},
       {"ColorGradeUpperGray", 50.f},
       {"ColorGradeSaturation", 50.f},
+      {"ColorGradeGreenSaturation", 50.f},
       {"ColorGradeLUTStrength", 100.f},
       {"ColorGradeBlackFloorOffset", 0.f},
       {"FxBloom", 100.f},

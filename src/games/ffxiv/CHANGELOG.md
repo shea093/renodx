@@ -11,6 +11,9 @@ Before a release, `## Unreleased` is renamed to the version.
   upper midtones (around 75%) by up to one stop each; 50 = vanilla. Lower Gray down + Upper Gray up
   gives more contrast, the reverse less. Black and bright HDR highlights stay, hue and saturation
   are kept.
+- **Green Saturation** (Color Grading, PsychoV): saturation of green hues only, on top of
+  Saturation; 50 = like the other colors. For when more Saturation looks right everywhere except on
+  grass and foliage.
 
 ## 1.7.0
 

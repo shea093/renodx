@@ -61,6 +61,10 @@ struct ShaderInjectData {
   float custom_pupil_scale;  // reactive pupils: iris remap exponent scale, 1 = vanilla (pupils.hpp)
   float custom_lower_gray;  // curve handle at 0.045 (25% signal): offset in stops, 0 = vanilla
   float custom_upper_gray;  // curve handle at 0.54 (75% signal): offset in stops, 0 = vanilla
+  float custom_green_saturation;  // OKLab chroma scale of green hues, 1 = like the other colors
+  float padding2;
+  float padding3;
+  float padding4;
 };
 
 #ifdef __cplusplus
@@ -135,6 +139,7 @@ cbuffer shader_injection : register(b13) {
 #define CUSTOM_PUPIL_SCALE         shader_injection.custom_pupil_scale
 #define CUSTOM_LOWER_GRAY          shader_injection.custom_lower_gray
 #define CUSTOM_UPPER_GRAY          shader_injection.custom_upper_gray
+#define CUSTOM_GREEN_SATURATION    shader_injection.custom_green_saturation
 
 #include "../../shaders/renodx.hlsl"
 #endif
