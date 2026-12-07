@@ -20,9 +20,15 @@ Before a release, `## Unreleased` is renamed to the version.
 - **Dynamic Contrast** + **Dynamic Contrast Target** (Color Grading): measures the scene's
   contrast every frame and steers it towards a target, so washed out and harsh zones need less
   per-zone tweaking. HDR friendly (in stops before the tone mapper, black and highlights kept).
+  **Dynamic Contrast Highlights** (50%) limits how much it changes the brighter half.
 - **Gamut Expansion** (Color Grading): extra chroma for strongly saturated colors only.
 - **Tone mappers RenoDRT and Neutral** (DICE: unchanged up to the game's white, highlights rolled
   off to the peak). The mod's grading sliders now work with every tone mapper except Vanilla.
+
+### Fixed
+- PsychoV: Shadows or Contrast near 0 gave speckled, blotchy shadows (PsychoV returns invalid
+  values there and the clipped color showed through). The lower half of both sliders now maps to
+  PsychoV's working range (0 = half as strong instead of zero).
 
 ## 1.7.0
 

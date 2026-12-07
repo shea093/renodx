@@ -1026,6 +1026,19 @@ renodx::utils::settings::Settings settings = {
         .parse = [](float value) { return value * 0.01f; },
     },
     new renodx::utils::settings::Setting{
+        .key = "ColorGradeDynamicContrastHighlights",
+        .binding = &shader_injection.custom_dynamic_contrast_highlights,
+        .default_value = 50.f,
+        .label = "Dynamic Contrast Highlights",
+        .section = "Color Grading",
+        .tooltip = "How much Dynamic Contrast changes the brighter half of the image.\n"
+                   "100 = as much as the darker half, 0 = it only works on the darker half.",
+        .max = 100.f,
+        .format = "%.0f%%",
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
+        .parse = [](float value) { return value * 0.01f; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ColorGradeDynamicContrastTarget",
         .binding = &scene_contrast::setting_target,
         .default_value = 3.f,
@@ -1695,6 +1708,7 @@ void OnPresetOff() {
       {"ColorGradeContrast", 50.f},
       {"ColorGradeDynamicContrast", 0.f},
       {"ColorGradeDynamicContrastTarget", 3.f},
+      {"ColorGradeDynamicContrastHighlights", 50.f},
       {"ColorGradeGamutExpansion", 0.f},
       {"ColorGradeLowerGray", 50.f},
       {"ColorGradeUpperGray", 50.f},

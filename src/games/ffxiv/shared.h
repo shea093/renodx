@@ -76,7 +76,7 @@ struct ShaderInjectData {
   float custom_dynamic_contrast;  // contrast gain from scene_contrast.hpp, 1 = off
   float custom_dynamic_contrast_pivot;  // its pivot: the scene's median luminance (linear)
   float custom_gamut_expansion;  // 0..1, extra chroma for strongly saturated colors
-  float padding8;
+  float custom_dynamic_contrast_highlights;  // 0..1, how much Dynamic Contrast moves values above its pivot
   float padding9;
 };
 
@@ -166,6 +166,7 @@ cbuffer shader_injection : register(b13) {
 #define CUSTOM_DYNAMIC_CONTRAST    shader_injection.custom_dynamic_contrast
 #define CUSTOM_DYNAMIC_CONTRAST_PIVOT shader_injection.custom_dynamic_contrast_pivot
 #define CUSTOM_GAMUT_EXPANSION     shader_injection.custom_gamut_expansion
+#define CUSTOM_DYNAMIC_CONTRAST_HIGHLIGHTS shader_injection.custom_dynamic_contrast_highlights
 
 #include "../../shaders/renodx.hlsl"
 #endif

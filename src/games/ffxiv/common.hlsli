@@ -130,6 +130,9 @@ float3 ApplyHueSaturation(float3 color) {
 // its effect peaks 2.5 stops away and fades out beyond: black stays black and bright HDR highlights
 // keep their values instead of being pushed up (or pulled down) with the midtones. Monotonic for
 // the gains the addon sends (0.67 - 1.5). Hue and saturation are kept (RGB scaled together).
+// Dynamic Contrast Highlights scales the bright side: the offset is weighted by
+// lerp(1, highlights, smoothstep(-1, 1, s)), full below the pivot, the setting from 1 stop above it
+// (a smooth blend, no kink at the pivot, where the offset is ~0 anyway). Stays monotonic.
 static const float DYNAMIC_CONTRAST_WIDTH_STOPS = 2.5f;
 
 float3 ApplyDynamicContrast(float3 color) {
@@ -141,6 +144,7 @@ float3 ApplyDynamicContrast(float3 color) {
   float stops = log2(y / pivot);
   float x = stops / DYNAMIC_CONTRAST_WIDTH_STOPS;
   float offset = (gain - 1.f) * stops * exp(-0.5f * x * x);
+  offset *= lerp(1.f, saturate(CUSTOM_DYNAMIC_CONTRAST_HIGHLIGHTS), smoothstep(-1.f, 1.f, stops));
   return color * exp2(offset);
 }
 
@@ -175,10 +179,19 @@ float3 ApplyModGrading(float3 hdr) {
 float3 ApplyPsychoV(float3 hdr) {
   hdr = ApplyModGrading(hdr);
   float3 clipped = clamp(hdr, 0.f, PeakRatio());
+  // PsychoV's working range (test35): Contrast 0 divides by zero (purity / contrast) and flattens
+  // the cone response (power 0); Shadows near 0 push dark values negative (graded * (1 + a^2) -
+  // a^3 * ratio^shadows, below ~3% of mid gray at 0). Both return NaN, which SanitizeColor replaces
+  // with the clipped color: speckled, blotchy shadows. The lower half of both sliders is remapped
+  // from 0 - 1 to 0.5 - 1 (at 0.5 only values below ~0.1% of mid gray, practically black, are hit).
+  float contrast = RENODX_TONE_MAP_CONTRAST;
+  if (contrast < 1.f) contrast = lerp(0.5f, 1.f, contrast);
+  float shadows = RENODX_TONE_MAP_SHADOWS;
+  if (shadows < 1.f) shadows = lerp(0.5f, 1.f, shadows);
   float3 mapped = renodx::tonemap::psychov::psychotm_test35(
       hdr, PeakRatio(),
-      RENODX_TONE_MAP_EXPOSURE, RENODX_TONE_MAP_HIGHLIGHTS, RENODX_TONE_MAP_SHADOWS,
-      RENODX_TONE_MAP_CONTRAST, RENODX_TONE_MAP_SATURATION,
+      RENODX_TONE_MAP_EXPOSURE, RENODX_TONE_MAP_HIGHLIGHTS, shadows,
+      contrast, RENODX_TONE_MAP_SATURATION,
       1.f, 100.f, 1.f, 1.f, 0,
       1.f, 0.18f.xxx, 0.18f.xxx,
       1.f, 1);
