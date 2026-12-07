@@ -45,7 +45,7 @@ inline constexpr UINT kConstantSlot = 11u;  // b11, b12 in the compute stage
 inline constexpr float kSmoothingSeconds = 1.5f;
 inline constexpr float kMaxGain = 1.5f;
 inline constexpr float kBlackStops = -10.f;  // cells below 2^-10 (pure black, letterbox) are ignored
-inline constexpr float kToneMapTypePsychoV = 2.f;  // TONE_MAP_TYPE_PSYCHOV (common.hlsli)
+inline constexpr float kToneMapTypeNone = 1.f;  // TONE_MAP_TYPE_NONE (common.hlsli): every type but Vanilla
 
 struct State {
   reshade::api::device* device = nullptr;  // owner of the pipeline, see ao_full::State
@@ -71,7 +71,7 @@ inline float setting_target = 3.f;    // stops
 inline bool show_readout = false;     // Advanced mode: measure even at strength 0
 
 inline bool Active() {
-  return injection != nullptr && injection->tone_map_type == kToneMapTypePsychoV
+  return injection != nullptr && injection->tone_map_type >= kToneMapTypeNone
          && (setting_strength > 0.f || show_readout);
 }
 

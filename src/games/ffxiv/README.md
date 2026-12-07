@@ -31,7 +31,7 @@ Works with Dalamud (use scRGB output, see below), DLSS through OptiScaler and gp
 
 | Setting | Default | What it does |
 |---|---|---|
-| Tone Mapper | PsychoV | *Vanilla* (the game's own tone mapping), *None* (no tone mapping) or *PsychoV* (ShortFuse's HDR tone mapper). |
+| Tone Mapper | PsychoV | *Vanilla* (the game's own tone mapping), *None* (no tone mapping), *PsychoV* (ShortFuse's HDR tone mapper), *RenoDRT* (RenoDX's standard filmic mapper) or *Neutral* (keeps everything up to the game's white unchanged and only rolls the highlights above it off to the peak, DICE; closest to vanilla). The mod's own grading (Dynamic Contrast, Gamut Expansion, per color Saturation, Lower / Upper Gray) works with all of them except Vanilla; Highlights, Shadows, Contrast and Saturation with PsychoV, RenoDRT and Neutral. |
 | Peak Brightness | 1000 nits | Brightest white your display can show. Set it to your display's peak. |
 | Game Brightness | 203 nits | Brightness of 100% white in the game image. |
 | UI Brightness | 203 nits | Brightness of the UI and HUD (also Dalamud windows with scRGB output). |
@@ -48,7 +48,7 @@ brightness are fixed at 80 nits and the output matches vanilla SDR.
 | Auto Exposure | 100% | Strength of the game's eye adaptation (100 = vanilla, 0 = off). In Advanced mode a live readout of the exposure values is shown below it (E = the adaptation). |
 | Auto Exposure Min / Max | 0 / 10 (off) | Limits for the eye adaptation, in the same units as E (1 = bright daylight, dark interiors 3 – 5). Min keeps the image from dimming too much in bright light, Max keeps dark places from being brightened too much. Min above 1 also brightens daylight: lower Exposure to make up for it. |
 | Highlights / Shadows | 50 | Brightens or darkens highlights and shadows (50 = neutral). |
-| Contrast | 50 | PsychoV cone response contrast (50 = vanilla). |
+| Contrast | 50 | The tone mapper's contrast (PsychoV: cone response), 50 = neutral. Stacks with Dynamic Contrast and Lower / Upper Gray: keep it at 50 when using those. |
 | Dynamic Contrast | 0 | Evens out the contrast between zones: measures the contrast of the current image and adds contrast to flat, washed out scenes or takes some away from harsh ones, slowly (about 1.5 s). 0 = off. Works in HDR before the tone mapper; black and bright highlights are kept. |
 | Dynamic Contrast Target | 3.0 | The scene contrast it steers towards, in stops (range between the darker 10% and the brighter 10% of the image). Advanced mode shows the live value (F): set the target to what you read in a place that looks right. |
 | Gamut Expansion | 0 | Pushes already strong colors further into the display's wide gamut; grays, pastels and skin barely change. Hue is kept. |

@@ -81,6 +81,10 @@ State: release 1.7.0 (tag `ffxiv-v1.7.0`, created by hand).
   afterwards), 64x36 luminance grid, readback like pupils.hpp, percentiles and smoothing on the CPU.
   Not tested in game when written; the 3.0 stops default target is a guess (readout line F).
   Gamut Expansion (`ApplyGamutExpansion`): OKLab chroma * (1 + 0.35 * purity^3).
+  Tone mappers 3 RenoDRT (`ApplyRenoDRT`, Daniele, AP1, no dechroma / flare) and 4 Neutral
+  (`ApplyNeutral`: UserColorGrading, BT.2020 clamp, DICE with the shoulder at min(1, peak / 2)).
+  `ApplyModGrading` (dynamic contrast, gamut, hue saturation, gray handles) runs in front of all
+  non-vanilla types, None included.
   68 floats (17 float4), two of them padding at the end.
 - `PostTonemapPreLUT_0xF8F57F0A` (saturate copy), `LUT_0x1F264D17` (LUT + filters, AO debug view),
   `Vignette_0xCDC56365`, `FullscreenGammaCorrection_0xF6E81A1B`, final/swap chain proxy shaders.

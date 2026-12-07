@@ -90,8 +90,12 @@ void main(
   }
   if (RENODX_TONE_MAP_TYPE == TONE_MAP_TYPE_PSYCHOV) {
     hdr = ApplyPsychoV(hdr);
+  } else if (RENODX_TONE_MAP_TYPE == TONE_MAP_TYPE_RENODRT) {
+    hdr = ApplyRenoDRT(hdr);
+  } else if (RENODX_TONE_MAP_TYPE == TONE_MAP_TYPE_NEUTRAL) {
+    hdr = ApplyNeutral(hdr);
   } else {
-    hdr *= RENODX_TONE_MAP_EXPOSURE;
+    hdr = ApplyModGrading(hdr) * RENODX_TONE_MAP_EXPOSURE;
   }
   // Film grain: after the upscaler (ApplyGrainIntermediate, film_grain.ps_5_0.hlsl).
   o0.xyz = renodx::draw::RenderIntermediatePass(hdr);

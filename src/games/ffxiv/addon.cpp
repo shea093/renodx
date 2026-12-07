@@ -623,7 +623,6 @@ renodx::mods::shader::CustomShaders custom_shaders = {
 #undef SUN_LIGHT_ENTRY
 };
 
-const float TONE_MAP_TYPE_PSYCHOV = 2.f;
 
 renodx::utils::settings::Setting* output_mode_setting = nullptr;
 renodx::utils::settings::Setting* peak_nits_setting = nullptr;
@@ -844,8 +843,13 @@ renodx::utils::settings::Settings settings = {
         .can_reset = true,
         .label = "Tone Mapper",
         .section = "Tone Mapping",
-        .tooltip = "Sets the tone mapper type",
-        .labels = {"Vanilla", "None", "PsychoV"},
+        .tooltip = "Vanilla: the game's SDR look (clipped).\n"
+                   "None: no tone mapping, highlights clip at the peak.\n"
+                   "PsychoV: perceptual mapper, its Contrast / Saturation work on cone response.\n"
+                   "RenoDRT: RenoDX's standard filmic mapper, soft highlight rolloff.\n"
+                   "Neutral: keeps everything up to the game's white as it is, only rolls the\n"
+                   "highlights above it off towards the peak. Closest to vanilla.",
+        .labels = {"Vanilla", "None", "PsychoV", "RenoDRT", "Neutral"},
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
@@ -970,7 +974,7 @@ renodx::utils::settings::Settings settings = {
             ImGui::Text("F  scene contrast     %.2f stops   (gain %.2f, mid %.3f)", scene_contrast::state.contrast,
                         scene_contrast::state.gain, std::exp2(scene_contrast::state.mid));
           } else {
-            ImGui::TextUnformatted("F  scene contrast     (PsychoV only, waiting...)");
+            ImGui::TextUnformatted("F  scene contrast     (not with Vanilla, waiting...)");
           }
           return false;
         },
@@ -983,7 +987,7 @@ renodx::utils::settings::Settings settings = {
         .label = "Highlights",
         .section = "Color Grading",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 2.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -993,7 +997,7 @@ renodx::utils::settings::Settings settings = {
         .label = "Shadows",
         .section = "Color Grading",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 2.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1002,9 +1006,10 @@ renodx::utils::settings::Settings settings = {
         .default_value = 50.f,
         .label = "Contrast",
         .section = "Color Grading",
-        .tooltip = "PsychoV cone response. 50 = vanilla contrast.",
+        .tooltip = "Contrast of the tone mapper (PsychoV: cone response). 50 = neutral.\n"
+                   "Dynamic Contrast and Lower / Upper Gray stack with it: keep it at 50 when using them.",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 2.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1017,7 +1022,7 @@ renodx::utils::settings::Settings settings = {
                    "takes some away from harsh ones, steering towards the Target below. 0 = off.\n"
                    "Works in HDR before the tone mapper; black and bright highlights are kept.",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.01f; },
     },
     new renodx::utils::settings::Setting{
@@ -1032,7 +1037,7 @@ renodx::utils::settings::Settings settings = {
         .min = 1.f,
         .max = 6.f,
         .format = "%.1f",
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
     },
     new renodx::utils::settings::Setting{
         .key = "ColorGradeLowerGray",
@@ -1044,7 +1049,7 @@ renodx::utils::settings::Settings settings = {
                    "50 = vanilla, lower darkens them, higher brightens them (0 / 100 = one stop).\n"
                    "Black stays black. Lower Gray down + Upper Gray up = more contrast, the reverse = less.",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return (value - 50.f) * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1057,7 +1062,7 @@ renodx::utils::settings::Settings settings = {
                    "50 = vanilla, lower darkens them, higher brightens them (0 / 100 = one stop).\n"
                    "Bright HDR highlights stay. Set both the same way to move the whole midtone range.",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return (value - 50.f) * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1067,7 +1072,7 @@ renodx::utils::settings::Settings settings = {
         .label = "Saturation",
         .section = "Color Grading",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 2.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1080,7 +1085,7 @@ renodx::utils::settings::Settings settings = {
                    "Grays, pastels and skin barely change. 0 = off. Hue is kept; use the per color\n"
                    "Saturation sliders below to hold single colors back.",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.01f; },
     },
     new renodx::utils::settings::Setting{
@@ -1092,7 +1097,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Reds (BT.709 red, blood, red cloth).\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1104,7 +1109,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Oranges, also skin tones: lower it carefully.\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1116,7 +1121,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Yellows, gold, sand, dry grass.\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1128,7 +1133,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Greens: grass, foliage, green lights.\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1140,7 +1145,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Cyans and teals: water, aether glow.\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1152,7 +1157,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Blues, also the sky.\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
@@ -1164,7 +1169,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Purples, magentas and pinks.\n"
                    "50 = like the other colors (the Saturation slider), lower = less, higher = more (100 = double).",
         .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == TONE_MAP_TYPE_PSYCHOV; },
+        .is_enabled = []() { return shader_injection.tone_map_type >= 1.f; },
         .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{

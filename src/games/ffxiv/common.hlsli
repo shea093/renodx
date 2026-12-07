@@ -21,6 +21,8 @@
 static const float TONE_MAP_TYPE_VANILLA = 0.f;
 static const float TONE_MAP_TYPE_NONE = 1.f;
 static const float TONE_MAP_TYPE_PSYCHOV = 2.f;
+static const float TONE_MAP_TYPE_RENODRT = 3.f;
+static const float TONE_MAP_TYPE_NEUTRAL = 4.f;
 
 // fxc may fold isnan() away, check the exponent bits instead.
 bool IsFiniteColor(float3 color) {
@@ -158,14 +160,20 @@ float3 ApplyGamutExpansion(float3 color) {
   return SanitizeColor(renodx::color::bt709::from::OkLab(lab), color);
 }
 
-// FFXIV has no real tone curve: its luminance LUT is a relative tint and the
-// SDR look comes from the saturate copy afterwards. So the extended (unclamped)
-// vanilla signal is mapped with a neutral 18% anchor and contrast 1 = vanilla.
-float3 ApplyPsychoV(float3 hdr) {
+// The mod's own grading, in front of every tone mapper except Vanilla.
+float3 ApplyModGrading(float3 hdr) {
   hdr = ApplyDynamicContrast(hdr);
   hdr = ApplyGamutExpansion(hdr);
   hdr = ApplyHueSaturation(hdr);
   hdr = ApplyGrayHandles(hdr);
+  return hdr;
+}
+
+// FFXIV has no real tone curve: its luminance LUT is a relative tint and the
+// SDR look comes from the saturate copy afterwards. So the extended (unclamped)
+// vanilla signal is mapped with a neutral 18% anchor and contrast 1 = vanilla.
+float3 ApplyPsychoV(float3 hdr) {
+  hdr = ApplyModGrading(hdr);
   float3 clipped = clamp(hdr, 0.f, PeakRatio());
   float3 mapped = renodx::tonemap::psychov::psychotm_test35(
       hdr, PeakRatio(),
@@ -175,6 +183,46 @@ float3 ApplyPsychoV(float3 hdr) {
       1.f, 0.18f.xxx, 0.18f.xxx,
       1.f, 1);
   return SanitizeColor(mapped, clipped);
+}
+
+// RenoDRT: RenoDX's default filmic display mapper (Daniele curve on luminance, hue kept in OkLab),
+// as most RenoDX mods ship it. Mid gray stays at 18% of game brightness; Highlights, Shadows,
+// Contrast and Saturation are its own (1 = neutral). No dechroma / flare: the game has neither.
+float3 ApplyRenoDRT(float3 hdr) {
+  hdr = ApplyModGrading(hdr);
+  float3 clipped = clamp(hdr, 0.f, PeakRatio());
+  renodx::tonemap::renodrt::Config config = renodx::tonemap::renodrt::config::Create();
+  config.nits_peak = PeakRatio() * 100.f;
+  config.mid_gray_value = 0.18f;
+  config.mid_gray_nits = 18.f;
+  config.exposure = RENODX_TONE_MAP_EXPOSURE;
+  config.highlights = RENODX_TONE_MAP_HIGHLIGHTS;
+  config.shadows = RENODX_TONE_MAP_SHADOWS;
+  config.contrast = RENODX_TONE_MAP_CONTRAST;
+  config.saturation = RENODX_TONE_MAP_SATURATION;
+  config.dechroma = 0.f;
+  config.flare = 0.f;
+  config.hue_correction_strength = 0.f;
+  config.tone_map_method = renodx::tonemap::renodrt::config::tone_map_method::DANIELE;
+  config.working_color_space = 2.f;  // AP1
+  config.per_channel = false;
+  return SanitizeColor(renodx::tonemap::renodrt::BT709(hdr, config), clipped);
+}
+
+// Neutral (DICE): leaves everything up to the game's own white (1, where vanilla clipped) as it is
+// and only rolls the brightness above it off towards the peak, by luminance (hue kept). The closest
+// to vanilla with HDR highlights. Highlights / Shadows / Contrast / Saturation: RenoDX's standard
+// user grading in front (1 = neutral).
+float3 ApplyNeutral(float3 hdr) {
+  hdr = ApplyModGrading(hdr);
+  float3 clipped = clamp(hdr, 0.f, PeakRatio());
+  hdr = renodx::color::grade::UserColorGrading(
+      hdr, RENODX_TONE_MAP_EXPOSURE, RENODX_TONE_MAP_HIGHLIGHTS, RENODX_TONE_MAP_SHADOWS,
+      RENODX_TONE_MAP_CONTRAST, RENODX_TONE_MAP_SATURATION);
+  hdr = renodx::color::bt709::clamp::BT2020(hdr);
+  float shoulder = min(1.f, 0.5f * PeakRatio());
+  hdr = renodx::tonemap::dice::BT709(hdr, PeakRatio(), shoulder);
+  return SanitizeColor(hdr, clipped);
 }
 
 // SDR LUT bridge: brings an HDR color into 0-1 for the vanilla SDR LUTs and back.
